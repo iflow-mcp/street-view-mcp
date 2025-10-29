@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "street-view-mcp"
+name = "iflow-mcp_street-view-mcp"
 version = "0.1.0"
 description = "MCP for interacting with Street View imagery"
 readme = "README.md"
