@@ -6,7 +6,8 @@ import sys
 import webbrowser
 from pathlib import Path
 from typing import Optional, Tuple, Dict, Any, Union, List
-from fastmcp import FastMCP, Image
+from fastmcp import FastMCP
+from fastmcp.utilities.types import Image
 from PIL import Image as PILImage
 
 # Use absolute import instead of relative import
@@ -34,7 +35,7 @@ def get_street_view(
 ) -> Image:
     """
     Fetch a Street View image based on location, coordinates, or panorama ID and save to file.
-    
+
     Args:
         filename: Required filename to save the image (must not already exist in output directory)
         location: The address to get Street View image for (e.g., "Empire State Building, NY")
@@ -46,10 +47,10 @@ def get_street_view(
         fov: Field of view in degrees (zoom level, 10-120)
         radius: Search radius in meters when using location or coordinates
         source: Limit Street View searches to selected sources ("default" or "outdoor")
-        
+
     Returns:
         Image: The Street View image
-        
+
     Raises:
         ValueError: If filename already exists in output directory
     """
@@ -61,7 +62,7 @@ def get_street_view(
             lat_lng_tuple = (lat, lng)
         except (ValueError, TypeError):
             raise ValueError("Invalid lat_lng format. Use format: '40.714728,-73.998672'")
-            
+
     # Fetch the image and save it
     pil_image = get_street_view_image(
         location=location,
@@ -76,12 +77,12 @@ def get_street_view(
         return_error_code=True,
         filename=filename,
     )
-    
+
     # Convert PIL Image to bytes
     buffer = io.BytesIO()
     pil_image.save(buffer, format="JPEG")
     img_bytes = buffer.getvalue()
-    
+
     # Return using FastMCP's Image helper
     return Image(data=img_bytes, format="jpeg")
 
@@ -95,14 +96,14 @@ def get_metadata(
 ) -> Dict[str, Any]:
     """
     Fetch metadata about a Street View panorama.
-    
+
     Args:
         location: The address to check for Street View imagery
         lat_lng: Comma-separated latitude and longitude (e.g., "40.748817,-73.985428")
         pano_id: Specific panorama ID to fetch metadata for
         radius: Search radius in meters when using location or coordinates
         source: Limit Street View searches to selected sources ("default" or "outdoor")
-        
+
     Returns:
         Dict: Panorama metadata including status, copyright, date, pano_id, lat, lng
     """
@@ -114,7 +115,7 @@ def get_metadata(
             lat_lng_tuple = (lat, lng)
         except (ValueError, TypeError):
             raise ValueError("Invalid lat_lng format. Use format: '40.714728,-73.998672'")
-    
+
     # Fetch metadata
     return get_panorama_metadata(
         location=location,
@@ -128,13 +129,13 @@ def get_metadata(
 def open_image_locally(filename: str) -> Dict[str, str]:
     """
     Open a saved Street View image in the default application.
-    
+
     Args:
         filename: The filename of the image to open (must exist in output directory)
-        
+
     Returns:
         Dict: A status message indicating success or failure
-        
+
     Raises:
         ValueError: If the file doesn't exist in the output directory
     """
@@ -142,13 +143,13 @@ def open_image_locally(filename: str) -> Dict[str, str]:
     image_path = OUTPUT_DIR / filename
     if not image_path.exists():
         raise ValueError(f"Image file '{filename}' does not exist in the output directory")
-    
+
     # Convert to absolute path
     abs_path = image_path.absolute().as_uri()
-    
+
     # Open in local application
     webbrowser.open(abs_path)
-    
+
     return {"status": "success", "message": f"Opened {filename} in default application"}
 
 
@@ -156,52 +157,52 @@ def open_image_locally(filename: str) -> Dict[str, str]:
 def create_html_page(html_elements: List[str], filename: str, title: str = "Street View Tour") -> Dict[str, str]:
     """
     Create an HTML page specifically for displaying Street View images with descriptive text.
-    
-    This tool is designed to compile multiple Street View images into a single viewable 
-    HTML document, creating a virtual tour or location showcase. The function automatically 
+
+    This tool is designed to compile multiple Street View images into a single viewable
+    HTML document, creating a virtual tour or location showcase. The function automatically
     wraps your content in a complete HTML document with:
     - DOCTYPE declaration
     - HTML, head, and body tags
     - Basic responsive styling optimized for displaying images
     - Title from the parameter
-    
+
     Args:
         html_elements: List of content HTML elements (just the body content, no need for HTML structure)
         filename: Name of the HTML file to create (without directory path)
         title: Title for the HTML page
-        
+
     Returns:
         Dict: A status message indicating success or failure
-        
+
     Raises:
         ValueError: If the filename already exists or is invalid
-        
+
     Note:
         - You only need to provide the CONTENT elements (no need for html, head, body tags)
         - IMPORTANT: When including Street View images, you MUST use the path "../output/":
           `<img src="../output/empire.jpg" alt="Empire State Building">`
-        - The "../" prefix is REQUIRED because HTML files are in html/ directory while 
+        - The "../" prefix is REQUIRED because HTML files are in html/ directory while
           images are in output/ directory (both at the same level)
-          
+
     Example usage:
         ```
         # Create a virtual Street View tour with multiple locations
         html_elements = [
             "<h1>New York City Landmarks Tour</h1>",
             "<p>Explore famous landmarks through Street View images.</p>",
-            
+
             "<h2>Empire State Building</h2>",
             "<img src='../output/empire.jpg' alt='Empire State Building'>",
             "<p class='location'>350 Fifth Avenue, New York, NY</p>",
             "<p class='description'>This 102-story Art Deco skyscraper in Midtown Manhattan was completed in 1931.</p>",
-            
+
             "<h2>Times Square</h2>",
             "<img src='../output/timessquare.jpg' alt='Times Square'>",
-            "<p class='location'>Broadway & 7th Avenue, New York, NY</p>", 
+            "<p class='location'>Broadway & 7th Avenue, New York, NY</p>",
             "<p class='description'>Famous for its bright lights, Broadway theaters, and as the site of the annual New Year's Eve ball drop.</p>"
         ]
         ```
-        
+
     HTML Boilerplate (automatically added):
         ```
         <!DOCTYPE html>
@@ -239,20 +240,20 @@ def create_html_page(html_elements: List[str], filename: str, title: str = "Stre
     # Validate filename
     if not filename.endswith('.html'):
         filename += '.html'
-    
+
     # Create full path
     file_path = HTML_DIR / filename
-    
+
     # Check if file already exists
     if file_path.exists():
         raise ValueError(f"File {file_path} already exists")
-    
+
     # Ensure directory exists
     HTML_DIR.mkdir(parents=True, exist_ok=True)
-    
+
     # Combine HTML elements
     content = '\n'.join(html_elements)
-    
+
     # HTML template with format placeholder
     html_template = """<!DOCTYPE html>
 <html lang="en">
@@ -292,24 +293,19 @@ def create_html_page(html_elements: List[str], filename: str, title: str = "Stre
 </body>
 </html>
 """
-    
+
     # Format the template with content and title
     html_content = html_template.format(title=title, content=content)
-    
+
     # Write to file
     with open(file_path, 'w') as f:
         f.write(html_content)
-    
+
     # Open in browser
     abs_path = file_path.absolute().as_uri()
     webbrowser.open(abs_path)
-    
+
     return {"status": "success", "message": f"Created and opened {filename}"}
 
-
-def start_server(host: str = "127.0.0.1", port: int = 8000):
-    """Start the MCP server on the specified host and port."""
-    mcp.start(host=host, port=port)
-
 if __name__ == "__main__":
-    start_server()
+    mcp.run()
